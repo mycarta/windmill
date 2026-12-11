@@ -283,8 +283,8 @@ async function run() {
   check('Pause: button back to Play all', ptext('all-btn') === 'Play all' && !p$('next-btn').disabled);
   const at = pheader().match(/Wind (\d+)/)[1] * 1;
   for (let i = at; i <= 8; i++) pclick(p$('next-btn'));
-  check('verdict: "Lost output: 0 of 8 turbines / Acceptable: none"',
-        pheader() === 'Lost output: 0 of 8 turbines / Acceptable: none', pheader());
+  check('verdict: "Lost output: 0 of 8 turbines / No wake hits"',
+        pheader() === 'Lost output: 0 of 8 turbines / No wake hits', pheader());
   check('0 lost with 8 winds is the best possible', ptext('status').startsWith('The best possible result.'), ptext('status'));
   check('after the end: New game, wind buttons gone', ptext('reset-btn') === 'New game' && p$('next-btn').hidden && p$('all-btn').hidden);
   check('end compass: every direction tappable', pcount('#compass .dir-group.tappable') === 8);
@@ -321,9 +321,11 @@ async function run() {
   check('periwinkle added directions only when the main winds go first',
         order.startsWith('N NE') ? periwinkle === 8 && count4() : periwinkle === 0, order + ': ' + periwinkle);
   for (let i = 0; i < 16; i++) pclick(p$('next-btn'));
-  check('verdict: 2 of 6 lost, acceptable none',
-        pheader() === 'Lost output: 2 of 6 turbines / Acceptable: none', pheader());
-  check('2 lost is more than acceptable', ptext('status').startsWith('More than the acceptable loss.'), ptext('status'));
+  check('verdict: 2 of 6 lost, 2 wake hits',
+        pheader() === 'Lost output: 2 of 6 turbines / 2 wake hits', pheader());
+  check('turbines lost: "The aim is none."', ptext('status').startsWith('The aim is none.'), ptext('status'));
+  const recHits = p.eval('record.reduce((s, r) => s + r.hit.length, 0)');
+  check('wake hits = turbine hits summed over the winds', recHits === 2, recHits);
   check('2 turbines show lost output', pcount('#turbines .turbine-symbol.lost') === 2);
   pcell(2, 8);
   check('review a lost turbine: which winds hit it', ptext('status') === '(2,8) was hit by W.'

@@ -492,7 +492,6 @@ function playOrder() {
 // Finer wind, fewer turbines on the same site: the drop is left for players
 // to notice.
 function playTurbines() { return setting === 8 ? 8 : 6; }
-function playAcceptable() { return 0; }
 function playBest() { return 0; }
 
 function playCellClick(x, y) {
@@ -574,10 +573,14 @@ function renderPlay(view = {}) {
     line2 = `Wind blows ${dir}`;
     status = hitText(hits.length);
   } else {
-    const lostN = play.lost.size, ok = lostN <= playAcceptable(), best = lostN <= playBest();
+    const lostN = play.lost.size, best = lostN <= playBest();
+    // Wake hits: one per turbine per wind that hits it. With equally likely
+    // winds, a turbine hit by 3 winds sits in a wake 3 times as long as one
+    // hit by a single wind, so this counts how much output was lost.
+    const wakeHits = record.reduce((s, r) => s + r.hit.length, 0);
     line1 = `Lost output: ${lostN} of ${n} turbines`;
-    line2 = 'Acceptable: none';
-    status = (best ? 'The best possible result. ' : ok ? 'Within the acceptable loss. ' : 'More than the acceptable loss. ') +
+    line2 = wakeHits === 0 ? 'No wake hits' : `${wakeHits} wake hit${wakeHits === 1 ? '' : 's'}`;
+    status = (best ? 'The best possible result. ' : 'The aim is none. ') +
              'Tap a direction or a turbine to look again.';
     const r = play.review;
     if (r && r.dir) {

@@ -34,8 +34,10 @@ not a claim about real wind.
    **Next wind** to move on, or **Play all** to watch them all.
 3. Every turbine casts a wake (the pale streaks), and any turbine inside a
    wake gets a red border and changes colour: it has lost output.
-4. At the end, count the turbines that lost output. The aim is none, and in
-   both settings a layout can keep them all.
+4. At the end, count the turbines that lost output. Each wind that hits a
+   turbine counts as one wake hit, so a turbine hit by three winds counts three:
+   it sits in a wake three times as long. The aim is none, and in both settings
+   a layout can keep them all.
 5. Tap a direction on the compass to see that wind again, or tap a turbine to
    see which winds hit it.
 

@@ -2,13 +2,14 @@
 // Cache convention (from Dandelions): bump CACHE by hand whenever ANY cached
 // file changes, e.g. 'windmill-v1' -> 'windmill-v2'. Otherwise phones that
 // installed the app keep serving the old files.
-const CACHE = 'windmill-v8';
+const CACHE = 'windmill-v9';
 
 const ASSETS = [
   '.',
   'index.html',
   'wake.js',
   'game.js',
+  'tutorial.js',
   'style.css',
   'manifest.json',
   'icon-192.png',

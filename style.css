@@ -11,7 +11,15 @@
 
 html, body { height: 100%; }
 
+/* Keep content clear of the iPhone status bar, notch and home indicator
+   (Home Screen mode uses black-translucent, so the page starts under the bar) */
+html {
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+           env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+
 body {
+  touch-action: manipulation;   /* no double-tap zoom; pinch zoom still works */
   background: #1a2e3d;
   color: #e8f0f5;
   font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
@@ -284,9 +292,13 @@ main {
 #compass.n16 .dir-text       { font-size: 12px; }
 #compass.n16 .dir-text.three { font-size: 10px; }
 
-.dir-text.used        { fill: #1f3c51; }   /* switched off: the compass's own blue */
+.dir-text.used        { fill: #5f7f95; }   /* used: dimmed (3.9:1) and struck through, as in Dandelions */
 .dir-text.added       { fill: #94a0f0; }   /* replay: the 8 added directions (periwinkle) */
-.dir-text.added.used  { fill: #282f5d; }
+.dir-text.added.used  { fill: #6670b8; }
+/* Strike-through: a second cue, besides the dimming, that a direction is used */
+.dir-strike            { stroke: transparent; stroke-width: 1.5; stroke-linecap: round; pointer-events: none; }
+.dir-strike.used       { stroke: #5f7f95; }   /* 3.9:1 on the compass */
+.dir-strike.added.used { stroke: #6670b8; }
 /* Play's 32-direction replay: the 16 in-between directions as ticks on the ring */
 .dir-tick              { stroke: #94a0f0; stroke-width: 2.5; stroke-linecap: round; }
 .dir-tick.used         { stroke: #282f5d; }
@@ -553,4 +565,40 @@ footer { width: 100%; display: flex; justify-content: center; }
   #header-controls { margin-top: 6px; }
   #grid { max-width: 330px; }
   #compass-wrap { max-width: 170px; }
+}
+
+/* ── Tutorial ──────────────────────────────────────────────────── */
+#tutorial-btn {
+  background: transparent; color: #f5e642; border: 2px solid #f5e642; border-radius: 999px;
+  padding: calc(0.35em - 1px) calc(1.1em - 1px); font-size: clamp(0.78rem, 3.1vw, 0.88rem); font-weight: 600;
+  letter-spacing: 0.05em; cursor: pointer; line-height: 1.4; -webkit-tap-highlight-color: transparent;
+}
+#tutorial-btn:hover { background: #1f384a; }
+#tutorial-btn:focus-visible { outline: 2px solid #f5e642; outline-offset: 2px; }
+#grid.tut-dim #cells, #grid.tut-dim #turbines { opacity: 0.45; }
+.tut-glow { fill: none; stroke: #f5e642; stroke-width: 7; pointer-events: none;
+  filter: drop-shadow(0 0 8px rgba(245,230,66,0.8)); animation: tut-pulse 0.9s ease-in-out infinite alternate; }
+@keyframes tut-pulse { from { stroke-opacity: 1; } to { stroke-opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .tut-glow { animation: none; } }
+#tut-panel { width: 100%; max-width: 440px; box-sizing: border-box; background: #14283a;
+  border: 1px solid #3f7fae; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+#tut-msg { margin: 0; font-size: clamp(0.88rem, 3.6vw, 1rem); line-height: 1.5; color: #d4e0ed; }
+#tut-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.tut-btn { background: #2e5a7d; color: #fff; border: none; border-radius: 999px; padding: 0.45em 1.2em;
+  font-size: 0.86rem; font-weight: 600; letter-spacing: 0.04em; cursor: pointer; }
+.tut-btn:hover { background: #3a6d96; }
+.tut-btn:focus-visible { outline: 2px solid #f5e642; outline-offset: 2px; }
+.tut-btn.tut-skip { background: transparent; color: #9ab3c6; border: 1px solid #3a586e; }
+#app.tut-on #start-btn, #app.tut-on #next-btn, #app.tut-on #all-btn, #app.tut-on #replay32-btn,
+#app.tut-on #replay-btn, #app.tut-on #record, #app.tut-on #reset-btn { display: none !important; }
+
+/* ── Reduced motion: follow the device setting ────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .tut-glow { animation: none !important; }
 }

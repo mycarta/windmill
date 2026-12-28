@@ -24,7 +24,7 @@ const BOARD_N = 9;
 const COLOR = {
   now:   '#f5e642',
   pale:  '#c5d9e8',
-  used:  '#1f3c51',
+  used:  '#5f7f95',
   added: '#94a0f0',
 };
 
@@ -257,6 +257,10 @@ function buildCompass(n) {
     const text = svgEl('text', { x: x.toFixed(2), y: y.toFixed(2), class: 'dir-text' + (dir.length === 3 ? ' three' : '') });
     text.textContent = dir;
     g.appendChild(text);
+    // Strike-through, shown once the direction is used (a second cue besides the dimming)
+    const half = (dir.length === 1 ? 7 : dir.length === 2 ? 12 : 13) * (n === 8 ? 1 : 0.9);
+    g.appendChild(svgEl('line', { x1: (x - half).toFixed(2), y1: y.toFixed(2), x2: (x + half).toFixed(2),
+                                  y2: y.toFixed(2), class: 'dir-strike' }));
     g.addEventListener('click', () => handleCompassClick(dir));
     svg.appendChild(g);
   }
@@ -270,6 +274,8 @@ function paintCompass(state) {
     const mark = g.querySelector('text') || g.querySelector('line');
     mark.setAttribute('class', [mark.tagName === 'line' ? 'dir-tick' : 'dir-text', dir.length === 3 ? 'three' : '',
       s.added ? 'added' : '', s.used ? 'used' : '', s.active ? 'active' : ''].filter(Boolean).join(' '));
+    const strike = g.querySelector('.dir-strike');
+    if (strike) strike.setAttribute('class', 'dir-strike' + (s.added ? ' added' : '') + (s.used ? ' used' : ''));
     g.setAttribute('class', 'dir-group' + (s.tappable ? ' tappable' : ''));
   }
 }
@@ -321,7 +327,7 @@ function setTurnLine(first, second) {
 
 function turnLine() {
   const n = Math.max(turbines.length, 1);
-  return [`Turn ${n} of ${setting}`, current ? `Wind blows ${current.dir}` : ''];
+  return [`Turn ${n} of ${setting}`, current ? `Wind blows ${current.dir}` : 'Then one wind blows'];
 }
 
 function renderRecord() {
@@ -784,6 +790,8 @@ function closeReplay() {
 document.addEventListener('DOMContentLoaded', () => {
   buildGrid();
   resetGame();
+  // Launch note: once per visit, set just after load so screen readers announce it
+  setTimeout(() => setStatus('Tap a square to place a turbine, or tap Tutorial to learn the rules.'), 50);
 
   $('reset-btn').addEventListener('click', resetGame);
   $('start-btn').addEventListener('click', startWind);

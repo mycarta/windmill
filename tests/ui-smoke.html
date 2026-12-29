@@ -20,6 +20,7 @@
 <iframe id="rand" title="game, random wind"></iframe>
 <iframe id="lines" title="game, tap-to-pick with knight lines"></iframe>
 <iframe id="play" title="game, Play mode"></iframe>
+<iframe id="tut" title="game, tutorial"></iframe>
 <script>
 const lines = [];
 let passed = 0, failed = 0;
@@ -62,7 +63,7 @@ async function run() {
   check('title is Windmill', d.title === 'Windmill', d.title);
   check('81 squares', count('.cell') === 81, count('.cell'));
   check('axis numbers 0-8 on two sides', count('.axis-label') === 18);
-  check('turn line "Turn 1 of 8"', text('turn-line') === 'Turn 1 of 8', text('turn-line'));
+  check('turn line "Turn 1 of 8 / Then one wind blows"', headerLines().join(' / ') === 'Turn 1 of 8 / Then one wind blows', headerLines().join(' / '));
   check('status asks for a turbine', text('status') === 'Tap a square to place a turbine', text('status'));
   check('compass has 8 directions', count('#compass .dir-group') === 8);
   check('rule line names 8 directions', text('rule-line') === 'In this game, the wind blows only in the 8 directions on the compass.');
@@ -180,7 +181,7 @@ async function run() {
   check('compass has 16 directions', count('#compass .dir-group') === 16);
   check('caption and rule line say 16', text('compass-caption') === '16 directions'
         && text('rule-line') === 'In this game, the wind blows only in the 16 directions on the compass.');
-  check('turn line "Turn 1 of 16"', text('turn-line') === 'Turn 1 of 16');
+  check('turn line "Turn 1 of 16 / Then one wind blows"', [...d.querySelectorAll('#turn-line .line')].map(e => e.textContent.trim()).join(' / ') === 'Turn 1 of 16 / Then one wind blows');
   check('no replay button in 16 directions', $('replay-btn').hidden);
 
   // ── Private knight lines (?lines=knight) ─────────────────────────────────
@@ -256,7 +257,7 @@ async function run() {
   const top0 = ptop(), ctop0 = ctop();
   const count4 = () => pcount('#legend .legend-item') === 4 && ptext('legend').includes('Added in 16 directions');
   check('empty board: "Place 8 turbines / Then 8 winds blow"', pheader() === 'Place 8 turbines / Then 8 winds blow', pheader());
-  check('empty board status', ptext('status') === 'Tap a square to place a turbine.', ptext('status'));
+  check('launch line points to the tutorial', ptext('status') === 'Tap a square to place a turbine, or tap Tutorial to learn the rules.', ptext('status'));
   check('start button shown, disabled', !p$('start-btn').hidden && p$('start-btn').disabled
         && p$('next-btn').hidden && p$('all-btn').hidden);
   check('no compass direction tappable while placing', pcount('#compass .dir-group.tappable') === 0);
@@ -368,8 +369,89 @@ async function run() {
   pclick(pd.querySelector('.set-btn[data-setting="8"]'));
   for (const [x, y] of [[0,0],[1,4],[2,7],[3,5],[4,2],[5,6],[6,1],[7,3]]) pcell(x, y);
   pclick(p$('start-btn'));
-  for (let i = 0; i < 8; i++) pclick(p$('next-btn'));
+  for (let i = 0; i < 3; i++) pclick(p$('next-btn'));
+  check('mid-game: the 3 used directions are struck through', pcount('#compass .dir-strike.used') === 3 && pcount('#compass .dir-strike') === 8
+        && !p$('dir-SE').querySelector('.dir-strike').classList.contains('used'),
+        pcount('#compass .dir-strike.used') + ' of ' + pcount('#compass .dir-strike'));
+  for (let i = 0; i < 5; i++) pclick(p$('next-btn'));
   check('no 32-direction replay after an 8-wind game', p$('replay32-btn').hidden);
+  pclick(p$('reset-btn'));
+  check('after a reset: the normal status line', ptext('status') === 'Tap a square to place a turbine.', ptext('status'));
+
+  // ── Accessibility basics ─────────────────────────────────────────────────
+  lines.push('-- accessibility');
+  const vp = pd.querySelector('meta[name="viewport"]').content;
+  check('pinch zoom allowed (no user-scalable=no, no maximum-scale)', !/user-scalable\s*=\s*no|maximum-scale/.test(vp), vp);
+  check('viewport-fit=cover for the iPhone status bar', vp.includes('viewport-fit=cover'), vp);
+  check('status is a live region', p$('status').getAttribute('aria-live') === 'polite');
+
+  // ── Tutorial ─────────────────────────────────────────────────────────────
+  lines.push('-- tutorial');
+  const u = await load(document.getElementById('tut'), '../index.html');
+  await sleep(100);
+  const ud = u.document;
+  const u$ = id => ud.getElementById(id);
+  const uclick = el => el.dispatchEvent(new u.MouseEvent('click', { bubbles: true }));
+  const ucell = (x, y) => uclick(u$(`cell-${x}-${y}`));
+  const utext = id => u$(id).textContent.trim();
+  const ucount = sel => ud.querySelectorAll(sel).length;
+  const uheader = () => [...ud.querySelectorAll('#turn-line .line')].map(e => e.textContent.trim()).join(' / ');
+  const ubtns = () => [...ud.querySelectorAll('#tut-actions button')].map(b => b.textContent.trim());
+  const utop = () => Math.round(u$('grid').getBoundingClientRect().top);
+  const utop0 = utop();
+  ucell(0, 0);
+  check('first move: the launch line gives way', utext('status').startsWith('1 of 8 placed'), utext('status'));
+  check('Tutorial button in the header', utext('tutorial-btn') === 'Tutorial');
+  uclick(u$('tutorial-btn'));
+  check('step 1: panel shown, status hidden', !u$('tut-panel').hidden && u$('status').hidden);
+  check('step 1: welcome text', utext('tut-msg').startsWith('Welcome to Windmill. A turbine slows the wind behind it'), utext('tut-msg'));
+  check('step 1: buttons "Show me →" and "Skip tutorial"', ubtns().join('|') === 'Show me \u2192|Skip tutorial', ubtns().join('|'));
+  check('step 1: the game is hidden (empty board, Play buttons hidden)', ucount('#turbines .turbine-symbol') === 0
+        && u$('app').classList.contains('tut-on') && getComputedStyle(u$('start-btn')).display === 'none');
+  check('message panel is a live region', u$('tut-msg').getAttribute('aria-live') === 'polite');
+  check('turn line "Tutorial"', uheader().startsWith('Tutorial'), uheader());
+  uclick(ud.querySelector('#tut-actions .tut-btn'));
+  check('step 2: one glowing square at (4,4), board dimmed', ucount('.tut-glow') === 1 && u$('grid').classList.contains('tut-dim'));
+  check('step 2: its label', u$('cell-4-4').getAttribute('aria-label') === 'Square 4, 4: tap here', u$('cell-4-4').getAttribute('aria-label'));
+  ucell(2, 2);
+  check('step 2: another square does nothing', ucount('#turbines .turbine-symbol') === 0 && utext('tut-msg').startsWith('Tap the glowing square'));
+  ucell(4, 4);
+  check('step 3: wind E, one wake, no hit', uheader() === 'Tutorial / Wind blows E' && ucount('.wake') >= 1
+        && ucount('#hit-borders .hit-border') === 0, uheader());
+  check('step 3: compass E is the wind now', u$('dir-E').querySelector('text').classList.contains('active'));
+  check('step 3: no glow, board not dimmed', ucount('.tut-glow') === 0 && !u$('grid').classList.contains('tut-dim'));
+  uclick(ud.querySelector('#tut-actions .tut-btn'));
+  check('step 4: glow at (4,8)', ucount('.tut-glow') === 1 && utext('tut-msg') === 'Place a second turbine on the glowing square.');
+  ucell(4, 8);
+  check('step 5: wind N, (4,8) hit and lost output', uheader() === 'Tutorial / Wind blows N'
+        && ucount('#hit-borders .hit-border') === 1 && ucount('#turbines .turbine-symbol.lost') === 1, uheader());
+  check('step 5: E struck through, N the wind now', u$('dir-E').querySelector('.dir-strike').classList.contains('used')
+        && u$('dir-N').querySelector('text').classList.contains('active'));
+  uclick(ud.querySelector('#tut-actions .tut-btn'));
+  check('step 6: closing text (Play aim)', utext('tut-msg') === 'The aim: by the end, no turbine has lost output. In this game, the wind blows only in the directions on the compass. Now play: try 8 directions, then 16.', utext('tut-msg'));
+  check('step 6: one button "Start playing →", no Skip', ubtns().join('|') === 'Start playing \u2192', ubtns().join('|'));
+  uclick(ud.querySelector('#tut-actions .tut-btn'));
+  check('end: panel hidden, status back, fresh board', u$('tut-panel').hidden && !u$('status').hidden
+        && ucount('#turbines .turbine-symbol') === 0 && !u$('app').classList.contains('tut-on'));
+  check('end: back in Play, 8 directions', ud.querySelector('.mode-tab.active').dataset.mode === 'play'
+        && uheader() === 'Place 8 turbines / Then 8 winds blow', uheader());
+  ucell(3, 3);
+  check('end: the game works again', ucount('#turbines .turbine-symbol') === 1);
+  uclick(u$('tutorial-btn'));
+  uclick(ud.querySelector('#tut-actions .tut-skip'));
+  check('Skip: back to a fresh game', u$('tut-panel').hidden && ucount('#turbines .turbine-symbol') === 0 && !u$('app').classList.contains('tut-on'));
+  check('board never moved during the tutorial', utop() === utop0, utop0 + ' -> ' + utop());
+  uclick(ud.querySelector('.mode-tab[data-mode="learn"]'));
+  uclick(u$('tutorial-btn'));
+  uclick(ud.querySelector('#tut-actions .tut-btn'));
+  ucell(4, 4);
+  uclick(ud.querySelector('#tut-actions .tut-btn'));
+  ucell(4, 8);
+  uclick(ud.querySelector('#tut-actions .tut-btn'));
+  check('step 6 from Learn: no aim (Learn has no goal, D15)', utext('tut-msg') === 'In this game, the wind blows only in the directions on the compass. Now play: try 8 directions, then 16.', utext('tut-msg'));
+  uclick(ud.querySelector('#tut-actions .tut-btn'));
+  check('tutorial from Learn returns to Learn', ud.querySelector('.mode-tab.active').dataset.mode === 'learn'
+        && uheader().startsWith('Turn 1 of 8'), uheader());
 
   lines.push('');
   lines.push((failed === 0 ? 'ALL PASSED' : 'FAILURES') + ': ' + passed + ' passed, ' + failed + ' failed');

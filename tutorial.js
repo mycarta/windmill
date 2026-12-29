@@ -9,7 +9,9 @@ const TUT_STEPS = [
   { type: 'wind', dir: 'N', btn: 'Next \u2192',
     msg: 'Wind blows N. Your second turbine is in the first one\u2019s wake. The red border shows the hit; the new colour means it has lost output.' },
   { type: 'message', btn: 'Start playing \u2192', end: true,
-    msg: 'In this game, the wind blows only in the directions on the compass. Now play: try 8 directions, then 16.' },
+    // The aim is Play's only: Learn has no goal by design (log D15, D21; C5).
+    msg: () => (mode === 'play' ? 'The aim: by the end, no turbine has lost output. ' : '')
+               + 'In this game, the wind blows only in the directions on the compass. Now play: try 8 directions, then 16.' },
 ];
 
 const tut = { active: false, step: 0, turbines: [], used: [], lost: new Set(), gust: null, hits: [] };
@@ -68,7 +70,7 @@ function showTut(n) {
     setTimeout(() => cell.focus({ preventScroll: true }), 0);
   }
 
-  $('tut-msg').textContent = s.msg;
+  $('tut-msg').textContent = typeof s.msg === 'function' ? s.msg() : s.msg;
   const act = $('tut-actions');
   act.innerHTML = '';
   if (s.btn) {

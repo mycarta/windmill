@@ -136,7 +136,7 @@ full output (Python 3, standard library only).
 ## Colours
 
 The palette is Dandelions' palette with every green moved to ocean blue. Used
-compass directions fade into the compass's own blue. In the replay, the 8 added
+compass directions are dimmed and struck through, as in Dandelions. In the replay, the 8 added
 directions are periwinkle, chosen with the hue templates of Cohen-Or et al.,
 [*Color Harmonization*](https://igl.ethz.ch/projects/color-harmonization/harmonization.pdf)
 (SIGGRAPH 2006): the blues sit in one sector of the hue wheel, and gold and red
